@@ -39,7 +39,7 @@ jobs:
         run: |
           sed -i 's|mavenCentral()|google()\n        mavenCentral()\n        maven { url "https://is.com" }\n        maven { url "https://bytedance.com" }\n        maven { url "https://tapjoy.com" }\n        maven { url "https://mintegral.com" }|g' android/build.gradle
           sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" \/>\n        <\/intent>\n    <\/queries>\n    <application/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:7.8.0"/' android/app/build.gradle
+          sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:8.6.0"/' android/app/build.gradle
 
           cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
           package com.mygarage.app;
