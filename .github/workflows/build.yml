@@ -60,9 +60,10 @@ jobs:
                   super.onCreate(savedInstanceState);
                   mBannerAdView = new BannerAdView(this);
                   int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-                  mBannerAdView.setAdSize(BannerAdSize.inlineSize(this, w, 56));
+                  
                   FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                   p.gravity = Gravity.BOTTOM;
+                  mBannerAdView.setAdSize(BannerAdSize.stickySize(this, w));
                   addContentView(mBannerAdView, p);
                   mBannerAdView.loadAd(new AdRequest.Builder("R-M-20660478-1").build());
               }
