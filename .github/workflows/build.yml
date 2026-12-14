@@ -59,17 +59,18 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   mBannerAdView = new BannerAdView(this);
-                  int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-                  
-                  FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  p.gravity = Gravity.BOTTOM;
+                  int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density) - 16;
+                  FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
                   mBannerAdView.setAdSize(BannerAdSize.sticky(this, w));
                   addContentView(mBannerAdView, p);
                   mBannerAdView.loadAd(new AdRequest.Builder("R-M-20660478-1").build());
               }
           }
           EOF
+          sed -i 's/<\/body>/<div style="height:85px"><\/div><\/body>/' www/index.html
           npx cap sync android
+          
           keytool -genkey -v -keystore android/app/release.keystore -alias mygarage -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MyGarage, OU=Dev, O=MyGarage, L=Moscow, S=Moscow, C=RU"
           cd android
           chmod +x gradlew
