@@ -43,7 +43,7 @@ jobs:
 
       - name: Add Banner and Build Signed APK
         run: |
-         cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
+          cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
           package com.mygarage.app;
           import android.os.Bundle;
           import android.view.Gravity;
@@ -65,9 +65,7 @@ jobs:
                   p.gravity = Gravity.BOTTOM;
                   addContentView(mBannerAdView, p);
                   mBannerAdView.loadAd(new AdRequest.Builder("R-M-20660478-1").build());
-                 }     
-          
-          
+              }
           }
           EOF
           npx cap sync android
@@ -75,8 +73,9 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease -x lintVitalRelease
-          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/MyGarage-release.apk
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore app/release.keystore -storepass 123456 -keypass 123456 app/build/outputs/apk/release/MyGarage-release.apk mygarage
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks app/release.keystore --ks-key-alias mygarage --ks-pass pass:123456 --key-pass pass:123456 --out app/build/outputs/apk/release/MyGarage-release.apk app/build/outputs/apk/release/app-release-aligned.apk
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
