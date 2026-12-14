@@ -23,8 +23,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Prepare web directory and Capacitor
+      - name: Prepare Capacitor
         run: |
           mkdir -p www assets
           cp index.html bg.png www/
@@ -34,60 +33,48 @@ jobs:
           npx cap init "Мой Гараж" "com.mygarage.app" --web-dir=www
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#111e2e'
-                - name: Add Permissions and Yandex Ads
+                - name: Add Permissions and Yandex SDK
           run: |
           sed -i 's|mavenCentral()|google()\n        mavenCentral()|g' android/build.gradle
-          sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" \/>\n        <\/intent>\n    <\/queries>\n    <application/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <queries><intent><action android:name="android.speech.RecognitionService" \/><\/intent><\/queries>\n    <application/' android/app/src/main/AndroidManifest.xml
           sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:8.6.0"/' android/app/build.gradle
-
-          cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
-          package com.mygarage.app;
-
-          import android.os.Bundle;
-          import android.view.Gravity;
-          import android.view.ViewGroup;
-          import android.widget.FrameLayout;
-          import com.getcapacitor.BridgeActivity;
-          import com.yandex.mobile.ads.banner.BannerAdSize;
-          import com.yandex.mobile.ads.banner.BannerAdView;
-          import com.yandex.mobile.ads.common.AdRequest;
-          import com.yandex.mobile.ads.common.MobileAds;
-
-          public class MainActivity extends BridgeActivity {
-              private BannerAdView mBannerAdView;
-
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  MobileAds.initialize(this, () -> {
-                      mBannerAdView = new BannerAdView(this);
-                      mBannerAdView.setAdUnitId("R-M-20660478-1");
-                      int widthDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-                      mBannerAdView.setAdSize(BannerAdSize.stickySize(this, widthDp));
-
-                      FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.WRAP_CONTENT
-                      );
-                      params.gravity = Gravity.BOTTOM;
-                      addContentView(mBannerAdView, params);
-                      mBannerAdView.loadAd(new AdRequest.Builder().build());
-                  });
-              }
-          }
-          EOF
-
-          npx cap sync android
-
-      - name: Generate Keystore and Sign APK
+                - name: Add Banner and Build Signed APK
         run: |
+          printf '%s\n' \
+            'package com.mygarage.app;' \
+            'import android.os.Bundle;' \
+            'import android.view.Gravity;' \
+            'import android.view.ViewGroup;' \
+            'import android.widget.FrameLayout;' \
+            'import com.getcapacitor.BridgeActivity;' \
+            'import com.yandex.mobile.ads.banner.BannerAdSize;' \
+            'import com.yandex.mobile.ads.banner.BannerAdView;' \
+            'import com.yandex.mobile.ads.common.AdRequest;' \
+            'import com.yandex.mobile.ads.common.MobileAds;' \
+            'public class MainActivity extends BridgeActivity {' \
+            '  private BannerAdView mBannerAdView;' \
+            '  @Override' \
+            '  public void onCreate(Bundle savedInstanceState) {' \
+            '    super.onCreate(savedInstanceState);' \
+            '    MobileAds.initialize(this, () -> {' \
+            '      mBannerAdView = new BannerAdView(this);' \
+            '      mBannerAdView.setAdUnitId("R-M-20660478-1");' \
+            '      int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);' \
+            '      mBannerAdView.setAdSize(BannerAdSize.stickySize(this, w));' \
+            '      FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);' \
+            '      p.gravity = Gravity.BOTTOM;' \
+            '      addContentView(mBannerAdView, p);' \
+            '      mBannerAdView.loadAd(new AdRequest.Builder().build());' \
+            '    });' \
+            '  }' \
+            '}' > android/app/src/main/java/com/mygarage/app/MainActivity.java
+          npx cap sync android
           keytool -genkey -v -keystore android/app/release.keystore -alias mygarage -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MyGarage, OU=Dev, O=MyGarage, L=Moscow, S=Moscow, C=RU"
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease -x lintVitalRelease
-          BUILD_TOOLS=$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | tail -n 1)
-          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks app/release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out app/build/outputs/apk/release/MyGarage-release.apk app/build/outputs/apk/release/app-release-aligned.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/MyGarage-release.apk
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore app/release.keystore -storepass 123456 -keypass 123456 app/build/outputs/apk/release/MyGarage-release.apk mygarage
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
