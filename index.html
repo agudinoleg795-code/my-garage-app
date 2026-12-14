@@ -45,15 +45,15 @@
         .voice-btn {
       width: 100%; background: linear-gradient(135deg, #2596be, #1a6d8c); color: #fff; border: none; border-radius: 14px;
       padding: 15px; font-size: 16px; font-weight: 700; display: flex; align-items: center;
-      justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 12px;
+      justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 10px;
       box-shadow: 0 4px 15px rgba(37, 150, 190, 0.4);
     }
     .voice-btn:active { transform: scale(0.98); }
     .voice-btn.listening { background: var(--danger); animation: pulse 1.2s infinite; }
     @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.75; } 100% { opacity: 1; } }
     .voice-debug {
-      text-align: center; font-size: 13px; color: #56c2e8; background: rgba(15, 18, 22, 0.78);
-      border-radius: 10px; padding: 7px 10px; margin-bottom: 12px; display: none;
+      text-align: center; font-size: 13px; color: #56c2e8; background: rgba(15, 18, 22, 0.8);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 12px;
     }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab {
@@ -67,7 +67,7 @@
       width: 100%; min-width: 0; background: rgba(15, 18, 22, 0.9); border: 1px solid var(--border); color: var(--text);
       padding: 11px 10px; border-radius: 10px; font-size: 15px; outline: none;
     }
-    input::placeholder { color: #7e8691; font-size: 14px; }
+    input::placeholder { color: #7e8691; font-size: 13px; }
     input:focus { border-color: var(--accent); }
     .btn-save {
       width: 100%; background: var(--accent-warm); color: #fff; border: none; padding: 13px;
@@ -98,7 +98,7 @@
     }
   </style>
 </head>
-<body>
+  <body>
   <header>
     <h1>🚘 Мой Гараж</h1>
     <div class="car-badge" id="carNameBadge" onclick="editCar()">Указать авто ✎</div>
@@ -120,7 +120,7 @@
   <button class="voice-btn" id="voiceBtn" onclick="startVoice()">
     <span>🎙️ Сказать заправку или ремонт</span>
   </button>
-  <div class="voice-debug" id="voiceDebug"></div>
+  <div class="voice-debug" id="voiceDebug">Пример: «40 литров 2400» или «Замена масла 4500»</div>
 
   <div class="tabs">
     <div class="tab active" id="tabFuel" onclick="switchTab('fuel', this)">⛽ Заправка</div>
@@ -134,7 +134,7 @@
         <input type="number" id="sumInput" placeholder="Сумма, ₽" step="1" inputmode="numeric" />
       </div>
       <div class="form-row">
-        <input type="number" id="odoInput" placeholder="Пробег, км (для расхода)" inputmode="numeric" />
+        <input type="number" id="odoInput" placeholder="Пробег, км (для расхода и ТО)" inputmode="numeric" />
       </div>
     </div>
     <div id="serviceFields" style="display:none;">
@@ -261,7 +261,7 @@
           setMicUI(true);
           const res = await CapSpeech.start({
             language: 'ru-RU', maxResults: 1,
-            prompt: 'Например: 40 литров 2400 или Замена масла 3500',
+            prompt: 'Например: 40 литров 2400 пробег 145500',
             partialResults: false, popup: true
           });
           setMicUI(false);
@@ -325,40 +325,53 @@
 
     function parseVoiceCommand(rawText) {
       const dbg = document.getElementById('voiceDebug');
-      dbg.style.display = 'block';
-      dbg.textContent = 'Услышал: «' + rawText + '»';
-
       const text = wordsToNumbers(rawText);
       const noGrade = text.replace(/(аи[-\s]*)?(92|95|98|100)(-?й|-?го|-?м)?/gi, ' ');
-      const isFuel = /(литр|л\b|бензин|заправ|дизел|соляр|газ|аи)/i.test(text);
-      const isServ = /(ремонт|замен|мойк|шиномонтаж|колодк|масл|фильтр|свеч|диагност|развал|страхов|осаго|шины|колес)/i.test(text);
+
+      let odoVal = null;
+      const om = noGrade.match(/(?:пробег|одометр)\s*(\d+)/i) || noGrade.match(/(\d{4,7})\s*(?:км|километр[а-я]*)/i);
+      if (om) odoVal = parseInt(om[1]);
+      const cleanText = noGrade.replace(/(?:пробег|одометр)\s*\d+/gi, ' ').replace(/\d{4,7}\s*(?:км|километр[а-я]*)/gi, ' ');
+
+      const isFuel = /(литр|л\b|бензин|заправ|дизел|соляр|газ|аи)/i.test(cleanText);
+      const isServ = /(ремонт|замен|мойк|шиномонтаж|колодк|масл|фильтр|свеч|диагност|развал|страхов|осаго|шины|колес)/i.test(cleanText);
 
       if ((currentTab === 'service' && !isFuel) || (isServ && !isFuel)) {
         switchTab('service', document.getElementById('tabService'));
-        const nums = text.match(/\d+(\.\d+)?/g);
+        const nums = cleanText.match(/\d+(\.\d+)?/g);
         const sumVal = nums ? Math.max(...nums.map(Number)) : '';
         let title = rawText
+          .replace(/(?:пробег|одометр)\s*[0-9.,\s]+/gi, '')
           .replace(/[0-9.,]+/g, '')
-          .replace(/\b(рублей|рубля|рубль|руб|тысяч|тысячи|тысяча|тыщ|тыщи|тыс|сумма|за|на|по)\b/gi, '')
+          .replace(/\b(рублей|рубля|рубль|руб|тысяч|тысячи|тысяча|тыщ|тыщи|тыс|сумма|за|на|по|км|километров)\b/gi, '')
           .replace(/\s+/g, ' ').trim();
-        document.getElementById('serviceTitle').value = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Ремонт / ТО';
+        const finalTitle = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Ремонт / ТО';
+        document.getElementById('serviceTitle').value = finalTitle;
         if (sumVal) document.getElementById('serviceSum').value = sumVal;
+        if (odoVal) document.getElementById('serviceOdo').value = odoVal;
+        if (sumVal) {
+          addRecord();
+          dbg.textContent = `✅ Записано: ${finalTitle} (${sumVal} ₽)`;
+        } else {
+          dbg.textContent = `Услышал: «${rawText}» — укажи сумму и нажми «+ Добавить»`;
+        }
         return;
       }
 
       switchTab('fuel', document.getElementById('tabFuel'));
       document.getElementById('litersInput').value = '';
       document.getElementById('sumInput').value = '';
+      document.getElementById('odoInput').value = '';
 
       let l = null, s = null;
-      const lm = noGrade.match(/(\d+(?:\.\d+)?)\s*(?:литр[а-я]*|л\b)/i);
+      const lm = cleanText.match(/(\d+(?:\.\d+)?)\s*(?:литр[а-я]*|л\b)/i);
       if (lm) l = parseFloat(lm[1]);
 
-      const sm = noGrade.match(/(?:сумма|на|за)\s*(\d+(?:\.\d+)?)(?!\s*(?:литр|л\b))/i)
-              || noGrade.match(/(\d+(?:\.\d+)?)\s*(?:рубл[а-я]*|руб\b|р\b)/i);
+      const sm = cleanText.match(/(?:сумма|на|за)\s*(\d+(?:\.\d+)?)(?!\s*(?:литр|л\b))/i)
+              || cleanText.match(/(\d+(?:\.\d+)?)\s*(?:рубл[а-я]*|руб\b|р\b)/i);
       if (sm) s = parseFloat(sm[1]);
 
-      const all = (noGrade.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      const all = (cleanText.match(/\d+(?:\.\d+)?/g) || []).map(Number);
       if (l === null && s === null) {
         if (all.length >= 2) { l = Math.min(all[0], all[1]); s = Math.max(all[0], all[1]); }
         else if (all.length === 1) { if (all[0] <= 120) l = all[0]; else s = all[0]; }
@@ -372,16 +385,30 @@
 
       if (l !== null) document.getElementById('litersInput').value = l;
       if (s !== null) document.getElementById('sumInput').value = s;
+      if (odoVal !== null) document.getElementById('odoInput').value = odoVal;
+
+      if (l !== null || s !== null) {
+        addRecord();
+        dbg.textContent = `✅ Записано: ${l ? l + ' л' : 'Заправка'}${s ? ' на ' + s + ' ₽' : ''}`;
+      } else {
+        dbg.textContent = `Услышал: «${rawText}» — не понял цифры, попробуй ещё раз`;
+      }
     }
 
     function render() {
       document.getElementById('carNameBadge').textContent = (data.carName || 'Указать авто') + ' ✎';
 
+      const odoHint = data.currentOdo > 0
+        ? `Сейчас: ${data.currentOdo.toLocaleString('ru-RU')} км (введи новый)`
+        : 'Пробег, км (для расхода и ТО)';
+      document.getElementById('odoInput').placeholder = odoHint;
+      document.getElementById('serviceOdo').placeholder = data.currentOdo > 0 ? `Сейчас: ${data.currentOdo} км` : 'Пробег, км';
+
       const ol = document.getElementById('oilLeft'), os = document.getElementById('oilStatus');
       if (data.nextOilOdo > 0) {
         const d = data.nextOilOdo - data.currentOdo;
         ol.textContent = d + ' км';
-        os.textContent = d <= 1000 ? 'Пора менять масло!' : `Пробег: ${data.currentOdo} км`;
+        os.textContent = d <= 1000 ? 'Пора менять масло!' : `Пробег: ${data.currentOdo.toLocaleString('ru-RU')} км`;
         os.className = d <= 1000 ? 'card-sub warn' : 'card-sub ok';
       } else {
         ol.textContent = '— км';
@@ -406,13 +433,13 @@
       list.innerHTML = '';
 
       if (!data.records.length) {
-        list.innerHTML = '<div class="empty-msg">Записей пока нет. Нажми «Сказать» или заполни вручную.</div>';
+        list.innerHTML = '<div class="empty-msg">Записей пока нет. Нажми синюю кнопку сверху и скажи расход.</div>';
       } else {
         data.records.forEach(r => {
           total += Number(r.sum) || 0;
           const div = document.createElement('div');
           div.className = 'history-item';
-          div.innerHTML = `<div class="item-left"><h4>${r.type === 'fuel' ? '⛽' : '🔧'} ${r.title}</h4><span>${r.date}${r.odo ? ' • ' + r.odo + ' км' : ''}</span></div><div class="item-right"><div class="item-sum">${(r.sum || 0).toLocaleString('ru-RU')} ₽</div><button class="del-btn" onclick="deleteRecord(${r.id})">Удалить</button></div>`;
+          div.innerHTML = `<div class="item-left"><h4>${r.type === 'fuel' ? '⛽' : '🔧'} ${r.title}</h4><span>${r.date}${r.odo ? ' • ' + r.odo.toLocaleString('ru-RU') + ' км' : ''}</span></div><div class="item-right"><div class="item-sum">${(r.sum || 0).toLocaleString('ru-RU')} ₽</div><button class="del-btn" onclick="deleteRecord(${r.id})">Удалить</button></div>`;
           list.appendChild(div);
         });
       }
