@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
       - name: Prepare Capacitor
         run: |
           mkdir -p www assets
@@ -33,41 +34,44 @@ jobs:
           npx cap init "Мой Гараж" "com.mygarage.app" --web-dir=www
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#111e2e'
-                - name: Add Permissions and Yandex SDK
-          run: |
+
+      - name: Add Permissions and Yandex SDK
+        run: |
           sed -i 's|mavenCentral()|google()\n        mavenCentral()|g' android/build.gradle
           sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <queries><intent><action android:name="android.speech.RecognitionService" \/><\/intent><\/queries>\n    <application/' android/app/src/main/AndroidManifest.xml
           sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:8.6.0"/' android/app/build.gradle
-                - name: Add Banner and Build Signed APK
+
+      - name: Add Banner and Build Signed APK
         run: |
-          printf '%s\n' \
-            'package com.mygarage.app;' \
-            'import android.os.Bundle;' \
-            'import android.view.Gravity;' \
-            'import android.view.ViewGroup;' \
-            'import android.widget.FrameLayout;' \
-            'import com.getcapacitor.BridgeActivity;' \
-            'import com.yandex.mobile.ads.banner.BannerAdSize;' \
-            'import com.yandex.mobile.ads.banner.BannerAdView;' \
-            'import com.yandex.mobile.ads.common.AdRequest;' \
-            'import com.yandex.mobile.ads.common.MobileAds;' \
-            'public class MainActivity extends BridgeActivity {' \
-            '  private BannerAdView mBannerAdView;' \
-            '  @Override' \
-            '  public void onCreate(Bundle savedInstanceState) {' \
-            '    super.onCreate(savedInstanceState);' \
-            '    MobileAds.initialize(this, () -> {' \
-            '      mBannerAdView = new BannerAdView(this);' \
-            '      mBannerAdView.setAdUnitId("R-M-20660478-1");' \
-            '      int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);' \
-            '      mBannerAdView.setAdSize(BannerAdSize.stickySize(this, w));' \
-            '      FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);' \
-            '      p.gravity = Gravity.BOTTOM;' \
-            '      addContentView(mBannerAdView, p);' \
-            '      mBannerAdView.loadAd(new AdRequest.Builder().build());' \
-            '    });' \
-            '  }' \
-            '}' > android/app/src/main/java/com/mygarage/app/MainActivity.java
+          cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
+          package com.mygarage.app;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.ViewGroup;
+          import android.widget.FrameLayout;
+          import com.getcapacitor.BridgeActivity;
+          import com.yandex.mobile.ads.banner.BannerAdSize;
+          import com.yandex.mobile.ads.banner.BannerAdView;
+          import com.yandex.mobile.ads.common.AdRequest;
+          import com.yandex.mobile.ads.common.MobileAds;
+          public class MainActivity extends BridgeActivity {
+              private BannerAdView mBannerAdView;
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  MobileAds.initialize(this, () -> {
+                      mBannerAdView = new BannerAdView(this);
+                      mBannerAdView.setAdUnitId("R-M-20660478-1");
+                      int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+                      mBannerAdView.setAdSize(BannerAdSize.stickySize(this, w));
+                      FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                      p.gravity = Gravity.BOTTOM;
+                      addContentView(mBannerAdView, p);
+                      mBannerAdView.loadAd(new AdRequest.Builder().build());
+                  });
+              }
+          }
+          EOF
           npx cap sync android
           keytool -genkey -v -keystore android/app/release.keystore -alias mygarage -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MyGarage, OU=Dev, O=MyGarage, L=Moscow, S=Moscow, C=RU"
           cd android
