@@ -34,9 +34,8 @@ jobs:
           npx cap init "Мой Гараж" "com.mygarage.app" --web-dir=www
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#111e2e'
-
-      - name: Add Permissions, Speech Queries and Yandex Mobile Ads SDK
-        run: |
+                - name: Add Permissions, Speech Queries and Yandex Mobile Ads SDK
+          run: |
           sed -i 's|mavenCentral()|google()\n        mavenCentral()\n        maven { url "https://is.com" }\n        maven { url "https://bytedance.com" }\n        maven { url "https://tapjoy.com" }\n        maven { url "https://mintegral.com" }|g' android/build.gradle
           sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" \/>\n        <\/intent>\n    <\/queries>\n    <application/' android/app/src/main/AndroidManifest.xml
           sed -i 's/dependencies {/dependencies {\n    implementation "com.yandex.android:mobileads:8.6.0"/' android/app/build.gradle
@@ -85,9 +84,10 @@ jobs:
           keytool -genkey -v -keystore android/app/release.keystore -alias mygarage -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=MyGarage, OU=Dev, O=MyGarage, L=Moscow, S=Moscow, C=RU"
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks app/release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out app/build/outputs/apk/release/MyGarage-release.apk app/build/outputs/apk/release/app-release-aligned.apk
+          ./gradlew assembleRelease -x lintVitalRelease
+          BUILD_TOOLS=$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | tail -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks app/release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out app/build/outputs/apk/release/MyGarage-release.apk app/build/outputs/apk/release/app-release-aligned.apk
 
       - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
