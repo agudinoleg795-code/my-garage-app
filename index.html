@@ -24,11 +24,11 @@
       min-height: 100vh;
     }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+    h1 { font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
     .car-badge {
       background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px;
-      font-size: 13px; color: #56c2e8; font-weight: 600; cursor: pointer;
+      font-size: 13px; color: #56c2e8; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
     .card {
@@ -65,6 +65,10 @@
     .btn-save {
       width: 100%; background: var(--accent-warm); color: #fff; border: none; padding: 12px;
       border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .stats-bar {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 18px;
+      font-size: 14px; text-shadow: 0 1px 4px #000;
     }
     .history-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
     .history-item {
@@ -105,12 +109,12 @@
   </div>
 
   <button class="voice-btn" id="voiceBtn" onclick="startVoice()">
-    <span>🎙️ Сказать заправку или расход</span>
+    <span>🎙️ Сказать заправку или ремонт</span>
   </button>
 
   <div class="tabs">
-    <div class="tab active" onclick="switchTab('fuel', this)">⛽ Заправка</div>
-    <div class="tab" onclick="switchTab('service', this)">🔧 Ремонт / ТО</div>
+    <div class="tab active" id="tabFuel" onclick="switchTab('fuel', this)">⛽ Заправка</div>
+    <div class="tab" id="tabService" onclick="switchTab('service', this)">🔧 Ремонт / ТО</div>
   </div>
 
   <div class="card">
@@ -120,7 +124,7 @@
         <input type="number" id="sumInput" placeholder="Сумма ₽ (напр. 2400)" />
       </div>
       <div class="form-row">
-        <input type="number" id="odoInput" placeholder="Пробег км (необязательно)" />
+        <input type="number" id="odoInput" placeholder="Пробег км (для расхода)" />
       </div>
     </div>
     <div id="serviceFields" style="display:none;">
@@ -135,14 +139,14 @@
     <button class="btn-save" onclick="addRecord()">+ Добавить запись</button>
   </div>
 
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px;">
-    <span style="font-size:14px; color:var(--muted); text-shadow: 0 1px 4px #000;">История расходов</span>
-    <span style="font-size:14px; font-weight:700; text-shadow: 0 1px 4px #000;" id="totalSpent">Всего: 0 ₽</span>
+  <div class="stats-bar">
+    <span style="color:#56c2e8; font-weight:600;" id="avgConsumption">Расход: — л/100км</span>
+    <span style="font-weight:700;" id="totalSpent">Всего: 0 ₽</span>
   </div>
 
   <div class="history-list" id="historyList"></div>
   <div class="ad-banner" id="yandex_rtb_banner">Рекламный блок (РСЯ)</div>
-          <script>
+    <script>
     let currentTab = 'fuel';
     let data = JSON.parse(localStorage.getItem('myGarageDataV2')) || {
       carName: '',
@@ -187,16 +191,17 @@
     function addRecord() {
       const date = new Date().toLocaleDateString('ru-RU');
       if (currentTab === 'fuel') {
-        const liters = parseFloat(document.getElementById('litersInput').value);
-        const sum = parseFloat(document.getElementById('sumInput').value);
+        const liters = parseFloat(document.getElementById('litersInput').value) || 0;
+        const sum = parseFloat(document.getElementById('sumInput').value) || 0;
         const odo = parseInt(document.getElementById('odoInput').value) || 0;
-        if (!sum) return alert('Укажите хотя бы сумму заправки');
+        if (!sum && !liters) return alert('Укажите литры или сумму заправки');
 
         if (odo > data.currentOdo) data.currentOdo = odo;
         data.records.unshift({
           id: Date.now(),
           type: 'fuel',
           title: liters ? `Заправка ${liters} л` : 'Заправка топливом',
+          liters: liters,
           sum: sum,
           odo: odo || data.currentOdo || 0,
           date: date
@@ -206,7 +211,7 @@
         document.getElementById('odoInput').value = '';
       } else {
         const title = document.getElementById('serviceTitle').value.trim();
-        const sum = parseFloat(document.getElementById('serviceSum').value);
+        const sum = parseFloat(document.getElementById('serviceSum').value) || 0;
         const odo = parseInt(document.getElementById('serviceOdo').value) || 0;
         if (!title || !sum) return alert('Введите название работ и сумму');
 
@@ -242,64 +247,61 @@
             await CapSpeech.requestPermissions();
           }
           btn.classList.add('listening');
-          btn.innerHTML = '🎙️ Слушаю... Скажите литры и сумму';
+          btn.innerHTML = '🎙️ Говорите...';
           const res = await CapSpeech.start({
             language: 'ru-RU',
             maxResults: 1,
-            prompt: 'Скажите заправку, например: 40 литров 2400 рублей',
+            prompt: 'Напр: «40 литров 2400» или «Замена колодок 3500»',
             partialResults: false,
             popup: true
           });
           btn.classList.remove('listening');
-          btn.innerHTML = '🎙️ Сказать заправку или расход';
+          btn.innerHTML = '🎙️ Сказать заправку или ремонт';
           if (res && res.matches && res.matches.length > 0) {
             parseVoiceCommand(res.matches[0].toLowerCase());
           }
         } catch (e) {
           btn.classList.remove('listening');
-          btn.innerHTML = '🎙️ Сказать заправку или расход';
-          alert('Ошибка микрофона: ' + (e.message || 'проверьте разрешения в настройках телефона'));
+          btn.innerHTML = '🎙️ Сказать заправку или ремонт';
         }
         return;
       }
 
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert('Голосовой ввод не поддерживается на этом устройстве');
-        return;
-      }
+      if (!SpeechRecognition) return alert('Голосовой ввод не поддерживается');
       const recognition = new SpeechRecognition();
       recognition.lang = 'ru-RU';
       btn.classList.add('listening');
-      btn.innerHTML = '🎙️ Говорите...';
       recognition.onresult = (e) => parseVoiceCommand(e.results[0][0].transcript.toLowerCase());
-      recognition.onend = () => {
-        btn.classList.remove('listening');
-        btn.innerHTML = '🎙️ Сказать заправку или расход';
-      };
+      recognition.onend = () => { btn.classList.remove('listening'); };
       recognition.start();
     }
 
     function parseVoiceCommand(text) {
       const nums = text.match(/\d+([.,]\d+)?/g);
-      if (!nums || nums.length === 0) {
-        alert('Вы сказали: "' + text + '". Цифры не распознаны.');
+      const numbers = nums ? nums.map(n => parseFloat(n.replace(',', '.'))) : [];
+      const isFuelWord = /(литр|бензин|заправ|дизел|соляр|аи|92|95|98|100|газ)/i.test(text);
+      const cleanWords = text.replace(/\d+([.,]\d+)?/g, '').replace(/(рублей|рубля|руб|на|за|по)/gi, '').trim();
+
+      if (currentTab === 'service' || (!isFuelWord && cleanWords.length > 3)) {
+        switchTab('service', document.getElementById('tabService'));
+        const titleCapitalized = cleanWords ? cleanWords.charAt(0).toUpperCase() + cleanWords.slice(1) : 'Ремонт / ТО';
+        document.getElementById('serviceTitle').value = titleCapitalized;
+        if (numbers.length > 0) document.getElementById('serviceSum').value = Math.max(...numbers);
         return;
       }
-      const numbers = nums.map(n => parseFloat(n.replace(',', '.')));
-      let liters = null;
-      let sum = null;
 
+      switchTab('fuel', document.getElementById('tabFuel'));
       if (numbers.length >= 2) {
-        liters = Math.min(numbers[0], numbers[1]);
-        sum = Math.max(numbers[0], numbers[1]);
-      } else {
-        sum = numbers[0];
+        document.getElementById('litersInput').value = Math.min(numbers[0], numbers[1]);
+        document.getElementById('sumInput').value = Math.max(numbers[0], numbers[1]);
+      } else if (numbers.length === 1) {
+        if (/литр/i.test(text)) {
+          document.getElementById('litersInput').value = numbers[0];
+        } else {
+          document.getElementById('sumInput').value = numbers[0];
+        }
       }
-
-      switchTab('fuel', document.querySelectorAll('.tab')[0]);
-      if (liters) document.getElementById('litersInput').value = liters;
-      if (sum) document.getElementById('sumInput').value = sum;
     }
 
     function render() {
@@ -351,6 +353,22 @@
       });
 
       document.getElementById('totalSpent').textContent = `Всего: ${total.toLocaleString('ru-RU')} ₽`;
+
+      // Расчёт расхода л/100км по заправкам с пробегом
+      const fuelWithOdo = data.records.filter(r => r.type === 'fuel' && r.odo > 0 && r.liters > 0);
+      const avgEl = document.getElementById('avgConsumption');
+      if (fuelWithOdo.length >= 2) {
+        const maxOdo = Math.max(...fuelWithOdo.map(r => r.odo));
+        const minOdo = Math.min(...fuelWithOdo.map(r => r.odo));
+        const dist = maxOdo - minOdo;
+        if (dist > 0) {
+          const litersSum = fuelWithOdo.slice(0, -1).reduce((acc, r) => acc + r.liters, 0);
+          const avg = ((litersSum / dist) * 100).toFixed(1);
+          avgEl.textContent = `Расход: ${avg} л/100км`;
+        }
+      } else {
+        avgEl.textContent = 'Расход: — л/100км';
+      }
     }
 
     render();
