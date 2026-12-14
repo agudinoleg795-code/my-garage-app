@@ -184,7 +184,9 @@
     }
     function deleteRecord(id) { data.records = data.records.filter(r => r.id !== id); saveData(); }
     function wordsToNumbers(str) {
-      let s = str.toLowerCase().replace(/,/g, '.').replace(/полторы\s*(тысячи|тыщи|тыс)/g, '1500').replace(/полтора\s*(литра|рубля)/g, '1.5 $1');
+      let s = 
+   str = str.replace(/(\d+)[.,](\d{3})\b/g, '$1$2');
+      str.toLowerCase().replace(/,/g, '.').replace(/полторы\s*(тысячи|тыщи|тыс)/g, '1500').replace(/полтора\s*(литра|рубля)/g, '1.5 $1');
       const map = { 'один':1,'одна':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'шестьсот':600,'семьсот':700,'восемьсот':800,'девятьсот':900 };
       let out = [], acc = 0, hasAcc = false;
       for (let t of s.split(/\s+/)) {
@@ -226,7 +228,8 @@
       if ((currentTab === 'service' && !isFuel) || (isServ && !isFuel)) {
         switchTab('service', document.getElementById('tabService'));
         const nums = text.match(/\d+(\.\d+)?/g), sumVal = nums ? Math.max(...nums.map(Number)) : '';
-        let title = rawText.replace(/\d+([.,]\d+)?/g, '').replace(/(рублей|рубля|рубль|руб|тысяч|тысячи|тысяча|тыщ|тыщи|тыс|за|на|по)\b/gi, '').replace(/\s+/g, ' ').trim();
+        let title = rawText.replace(/[0-9.,]+/g, '').replace(/(рублей|рубля|рубль|руб|тысяч|тысячи|тысяча|тыщ|тыщи|тыс|за|на|по)\b/gi, '').replace(/\s+/g, ' ').trim();
+      
         document.getElementById('serviceTitle').value = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Ремонт / ТО';
         if (sumVal) document.getElementById('serviceSum').value = sumVal;
         return;
