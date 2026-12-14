@@ -43,7 +43,7 @@ jobs:
 
       - name: Add Banner and Build Signed APK
         run: |
-          cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
+         cat << 'EOF' > android/app/src/main/java/com/mygarage/app/MainActivity.java
           package com.mygarage.app;
           import android.os.Bundle;
           import android.view.Gravity;
@@ -53,23 +53,21 @@ jobs:
           import com.yandex.mobile.ads.banner.BannerAdSize;
           import com.yandex.mobile.ads.banner.BannerAdView;
           import com.yandex.mobile.ads.common.AdRequest;
-          import com.yandex.mobile.ads.common.MobileAds;
           public class MainActivity extends BridgeActivity {
               private BannerAdView mBannerAdView;
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  MobileAds.initialize(this, () -> {
-                      mBannerAdView = new BannerAdView(this);
-                      mBannerAdView.setAdUnitId("R-M-20660478-1");
-                      int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-                      mBannerAdView.setAdSize(BannerAdSize.stickySize(this, w));
-                      FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                      p.gravity = Gravity.BOTTOM;
-                      addContentView(mBannerAdView, p);
-                      mBannerAdView.loadAd(new AdRequest.Builder().build());
-                  });
-              }
+                  mBannerAdView = new BannerAdView(this);
+                  int w = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+                  mBannerAdView.setAdSize(BannerAdSize.inlineSize(this, w, 56));
+                  FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  p.gravity = Gravity.BOTTOM;
+                  addContentView(mBannerAdView, p);
+                  mBannerAdView.loadAd(new AdRequest.Builder("R-M-20660478-1").build());
+                 }     
+          
+          
           }
           EOF
           npx cap sync android
