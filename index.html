@@ -6,57 +6,82 @@
   <title>Мой Гараж</title>
   <style>
     :root {
-      --bg: #121417;
-      --card: #1e2227;
-      --accent: #ff6b00;
+      --card: rgba(24, 28, 34, 0.78);
+      --accent: #2596be;
+      --accent-warm: #ff7b00;
       --text: #f3f4f6;
-      --muted: #9ca3af;
+      --muted: #a1a8b3;
       --danger: #ef4444;
       --success: #10b981;
-      --border: #2d333b;
+      --border: rgba(255, 255, 255, 0.12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px 16px 90px; }
+    body {
+      background: #121417 url('bg.png') no-repeat center center fixed;
+      background-size: cover;
+      color: var(--text);
+      padding: 16px 16px 90px;
+      min-height: 100vh;
+    }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .car-badge { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; font-size: 13px; color: var(--accent); font-weight: 600; cursor: pointer; }
+    h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+    .car-badge {
+      background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px;
+      font-size: 13px; color: #56c2e8; font-weight: 600; cursor: pointer;
+    }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .card {
+      background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
     .card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
     .card-value { font-size: 20px; font-weight: 700; }
     .card-sub { font-size: 12px; margin-top: 4px; }
     .ok { color: var(--success); }
     .warn { color: var(--danger); }
     .voice-btn {
-      width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 14px;
+      width: 100%; background: linear-gradient(135deg, #2596be, #1a6d8c); color: #fff; border: none; border-radius: 14px;
       padding: 16px; font-size: 16px; font-weight: 700; display: flex; align-items: center;
       justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 16px;
-      box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
+      box-shadow: 0 4px 15px rgba(37, 150, 190, 0.4);
     }
     .voice-btn.listening { background: var(--danger); animation: pulse 1.2s infinite; }
     @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .tab { flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px; border-radius: 10px; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .tab {
+      flex: 1; background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border); color: var(--muted); padding: 10px; border-radius: 10px;
+      text-align: center; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
     .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .form-row { display: flex; gap: 8px; margin-bottom: 10px; }
     input {
-      width: 100%; background: #16181d; border: 1px solid var(--border); color: var(--text);
+      width: 100%; background: rgba(15, 18, 22, 0.85); border: 1px solid var(--border); color: var(--text);
       padding: 12px; border-radius: 10px; font-size: 15px; outline: none;
     }
     input:focus { border-color: var(--accent); }
-    .btn-save { width: 100%; background: #2d333b; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-save {
+      width: 100%; background: var(--accent-warm); color: #fff; border: none; padding: 12px;
+      border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
     .history-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .history-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .history-item {
+      background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
     .item-left h4 { font-size: 15px; margin-bottom: 3px; }
     .item-left span { font-size: 12px; color: var(--muted); }
     .item-right { text-align: right; }
-    .item-sum { font-size: 16px; font-weight: 700; color: var(--accent); }
+    .item-sum { font-size: 16px; font-weight: 700; color: #ff9436; }
     .del-btn { background: none; border: none; color: var(--muted); font-size: 12px; margin-top: 4px; cursor: pointer; }
     .ad-banner {
       position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
-      background: #181a1f; border-top: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px; color: var(--muted); z-index: 100;
+      background: rgba(18, 20, 24, 0.92); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: center; font-size: 12px; color: var(--muted); z-index: 100;
     }
   </style>
 </head>
@@ -111,13 +136,13 @@
   </div>
 
   <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px;">
-    <span style="font-size:14px; color:var(--muted);">История расходов</span>
-    <span style="font-size:14px; font-weight:700;" id="totalSpent">Всего: 0 ₽</span>
+    <span style="font-size:14px; color:var(--muted); text-shadow: 0 1px 4px #000;">История расходов</span>
+    <span style="font-size:14px; font-weight:700; text-shadow: 0 1px 4px #000;" id="totalSpent">Всего: 0 ₽</span>
   </div>
 
   <div class="history-list" id="historyList"></div>
   <div class="ad-banner" id="yandex_rtb_banner">Рекламный блок (РСЯ)</div>
-    <script>
+          <script>
     let currentTab = 'fuel';
     let data = JSON.parse(localStorage.getItem('myGarageData')) || {
       carName: 'Моя машина',
