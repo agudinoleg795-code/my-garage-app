@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Мой Гараж</title>
   <style>
     :root {
@@ -20,7 +20,7 @@
       background: #121417 url('bg.png') no-repeat center center fixed;
       background-size: cover;
       color: var(--text);
-      padding: 16px 16px 90px;
+      padding: calc(env(safe-area-inset-top, 24px) + 16px) 16px 90px;
       min-height: 100vh;
     }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
@@ -88,7 +88,7 @@
 <body>
   <header>
     <h1>🚘 Мой Гараж</h1>
-    <div class="car-badge" id="carNameBadge" onclick="editCar()">Авто не задано ✎</div>
+    <div class="car-badge" id="carNameBadge" onclick="editCar()">Указать авто ✎</div>
   </header>
 
   <div class="grid-2">
@@ -120,7 +120,7 @@
         <input type="number" id="sumInput" placeholder="Сумма ₽ (напр. 2400)" />
       </div>
       <div class="form-row">
-        <input type="number" id="odoInput" placeholder="Текущий пробег (км)" />
+        <input type="number" id="odoInput" placeholder="Пробег км (необязательно)" />
       </div>
     </div>
     <div id="serviceFields" style="display:none;">
@@ -129,7 +129,7 @@
       </div>
       <div class="form-row">
         <input type="number" id="serviceSum" placeholder="Сумма ₽" />
-        <input type="number" id="serviceOdo" placeholder="Пробег (км)" />
+        <input type="number" id="serviceOdo" placeholder="Пробег км (необяз.)" />
       </div>
     </div>
     <button class="btn-save" onclick="addRecord()">+ Добавить запись</button>
@@ -144,16 +144,16 @@
   <div class="ad-banner" id="yandex_rtb_banner">Рекламный блок (РСЯ)</div>
           <script>
     let currentTab = 'fuel';
-    let data = JSON.parse(localStorage.getItem('myGarageData')) || {
-      carName: 'Моя машина',
-      currentOdo: 120000,
-      nextOilOdo: 128000,
+    let data = JSON.parse(localStorage.getItem('myGarageDataV2')) || {
+      carName: '',
+      currentOdo: 0,
+      nextOilOdo: 0,
       osagoDate: '',
       records: []
     };
 
     function saveData() {
-      localStorage.setItem('myGarageData', JSON.stringify(data));
+      localStorage.setItem('myGarageDataV2', JSON.stringify(data));
       render();
     }
 
@@ -167,11 +167,11 @@
 
     function editCar() {
       const name = prompt('Марка и модель авто (например, Kia Rio):', data.carName);
-      if (name) { data.carName = name; saveData(); }
+      if (name !== null) { data.carName = name.trim(); saveData(); }
     }
 
     function editService() {
-      const cur = prompt('Текущий пробег (км):', data.currentOdo);
+      const cur = prompt('Текущий пробег авто (км):', data.currentOdo || '');
       if (!cur) return;
       const next = prompt('На каком пробеге следующая замена масла (км)?', Number(cur) + 8000);
       data.currentOdo = Number(cur);
@@ -189,16 +189,16 @@
       if (currentTab === 'fuel') {
         const liters = parseFloat(document.getElementById('litersInput').value);
         const sum = parseFloat(document.getElementById('sumInput').value);
-        const odo = parseInt(document.getElementById('odoInput').value);
+        const odo = parseInt(document.getElementById('odoInput').value) || 0;
         if (!sum) return alert('Укажите хотя бы сумму заправки');
 
-        if (odo && odo > data.currentOdo) data.currentOdo = odo;
+        if (odo > data.currentOdo) data.currentOdo = odo;
         data.records.unshift({
           id: Date.now(),
           type: 'fuel',
           title: liters ? `Заправка ${liters} л` : 'Заправка топливом',
           sum: sum,
-          odo: odo || data.currentOdo,
+          odo: odo || data.currentOdo || 0,
           date: date
         });
         document.getElementById('litersInput').value = '';
@@ -207,16 +207,16 @@
       } else {
         const title = document.getElementById('serviceTitle').value.trim();
         const sum = parseFloat(document.getElementById('serviceSum').value);
-        const odo = parseInt(document.getElementById('serviceOdo').value);
+        const odo = parseInt(document.getElementById('serviceOdo').value) || 0;
         if (!title || !sum) return alert('Введите название работ и сумму');
 
-        if (odo && odo > data.currentOdo) data.currentOdo = odo;
+        if (odo > data.currentOdo) data.currentOdo = odo;
         data.records.unshift({
           id: Date.now(),
           type: 'service',
           title: title,
           sum: sum,
-          odo: odo || data.currentOdo,
+          odo: odo || data.currentOdo || 0,
           date: date
         });
         document.getElementById('serviceTitle').value = '';
@@ -231,41 +231,59 @@
       saveData();
     }
 
-    function startVoice() {
+    async function startVoice() {
+      const btn = document.getElementById('voiceBtn');
+      const CapSpeech = window.Capacitor?.Plugins?.SpeechRecognition;
+
+      if (CapSpeech) {
+        try {
+          const perm = await CapSpeech.checkPermissions();
+          if (perm.speechRecognition !== 'granted') {
+            await CapSpeech.requestPermissions();
+          }
+          btn.classList.add('listening');
+          btn.innerHTML = '🎙️ Слушаю... Скажите литры и сумму';
+          const res = await CapSpeech.start({
+            language: 'ru-RU',
+            maxResults: 1,
+            prompt: 'Скажите заправку, например: 40 литров 2400 рублей',
+            partialResults: false,
+            popup: true
+          });
+          btn.classList.remove('listening');
+          btn.innerHTML = '🎙️ Сказать заправку или расход';
+          if (res && res.matches && res.matches.length > 0) {
+            parseVoiceCommand(res.matches[0].toLowerCase());
+          }
+        } catch (e) {
+          btn.classList.remove('listening');
+          btn.innerHTML = '🎙️ Сказать заправку или расход';
+          alert('Ошибка микрофона: ' + (e.message || 'проверьте разрешения в настройках телефона'));
+        }
+        return;
+      }
+
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         alert('Голосовой ввод не поддерживается на этом устройстве');
         return;
       }
-      const btn = document.getElementById('voiceBtn');
       const recognition = new SpeechRecognition();
       recognition.lang = 'ru-RU';
-      recognition.interimResults = false;
-
       btn.classList.add('listening');
-      btn.innerHTML = '🎙️ Говорите (напр. 35 литров на 2100 рублей)...';
-
-      recognition.onresult = (event) => {
-        const text = event.results[0][0].transcript.toLowerCase();
-        parseVoiceCommand(text);
-      };
-
-      recognition.onerror = () => {
-        alert('Не удалось распознать голос. Попробуйте ещё раз.');
-      };
-
+      btn.innerHTML = '🎙️ Говорите...';
+      recognition.onresult = (e) => parseVoiceCommand(e.results[0][0].transcript.toLowerCase());
       recognition.onend = () => {
         btn.classList.remove('listening');
         btn.innerHTML = '🎙️ Сказать заправку или расход';
       };
-
       recognition.start();
     }
 
     function parseVoiceCommand(text) {
       const nums = text.match(/\d+([.,]\d+)?/g);
       if (!nums || nums.length === 0) {
-        alert('Вы сказали: "' + text + '". Не найдены цифры.');
+        alert('Вы сказали: "' + text + '". Цифры не распознаны.');
         return;
       }
       const numbers = nums.map(n => parseFloat(n.replace(',', '.')));
@@ -282,21 +300,26 @@
       switchTab('fuel', document.querySelectorAll('.tab')[0]);
       if (liters) document.getElementById('litersInput').value = liters;
       if (sum) document.getElementById('sumInput').value = sum;
-      alert(`Распознано: "${text}". Проверьте поля и нажмите «Добавить запись».`);
     }
 
     function render() {
-      document.getElementById('carNameBadge').textContent = data.carName + ' ✎';
+      document.getElementById('carNameBadge').textContent = (data.carName || 'Указать авто') + ' ✎';
 
-      const oilDiff = data.nextOilOdo - data.currentOdo;
       const oilLeftEl = document.getElementById('oilLeft');
       const oilStatusEl = document.getElementById('oilStatus');
-      oilLeftEl.textContent = oilDiff + ' км';
-      if (oilDiff <= 1000) {
-        oilStatusEl.textContent = 'Пора менять масло!';
-        oilStatusEl.className = 'card-sub warn';
+      if (data.nextOilOdo > 0) {
+        const oilDiff = data.nextOilOdo - data.currentOdo;
+        oilLeftEl.textContent = oilDiff + ' км';
+        if (oilDiff <= 1000) {
+          oilStatusEl.textContent = 'Пора менять масло!';
+          oilStatusEl.className = 'card-sub warn';
+        } else {
+          oilStatusEl.textContent = `Пробег: ${data.currentOdo} км`;
+          oilStatusEl.className = 'card-sub ok';
+        }
       } else {
-        oilStatusEl.textContent = `Пробег: ${data.currentOdo} км`;
+        oilLeftEl.textContent = '— км';
+        oilStatusEl.textContent = 'Нажми, чтобы задать';
         oilStatusEl.className = 'card-sub ok';
       }
 
@@ -320,9 +343,10 @@
 
       data.records.forEach(item => {
         total += item.sum;
+        const odoText = item.odo > 0 ? ` • ${item.odo} км` : '';
         const div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `<div class="item-left"><h4>${item.type === 'fuel' ? '⛽' : '🔧'} ${item.title}</h4><span>${item.date} • ${item.odo} км</span></div><div class="item-right"><div class="item-sum">${item.sum.toLocaleString('ru-RU')} ₽</div><button class="del-btn" onclick="deleteRecord(${item.id})">Удалить</button></div>`;
+        div.innerHTML = `<div class="item-left"><h4>${item.type === 'fuel' ? '⛽' : '🔧'} ${item.title}</h4><span>${item.date}${odoText}</span></div><div class="item-right"><div class="item-sum">${item.sum.toLocaleString('ru-RU')} ₽</div><button class="del-btn" onclick="deleteRecord(${item.id})">Удалить</button></div>`;
         list.appendChild(div);
       });
 
