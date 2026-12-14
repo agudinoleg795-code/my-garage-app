@@ -41,7 +41,7 @@
     .card-sub { font-size: 12px; margin-top: 4px; }
     .ok { color: var(--success); }
     .warn { color: var(--danger); }
-    .voice-btn {
+        .voice-btn {
       width: 100%; background: linear-gradient(135deg, #2596be, #1a6d8c); color: #fff; border: none; border-radius: 14px;
       padding: 16px; font-size: 16px; font-weight: 700; display: flex; align-items: center;
       justify-content: center; gap: 10px; cursor: pointer; margin-bottom: 16px;
@@ -148,19 +148,9 @@
   <div class="ad-banner" id="yandex_rtb_banner">Рекламный блок (РСЯ)</div>
     <script>
     let currentTab = 'fuel';
-    let data = JSON.parse(localStorage.getItem('myGarageDataV2')) || {
-      carName: '',
-      currentOdo: 0,
-      nextOilOdo: 0,
-      osagoDate: '',
-      records: []
-    };
+    let data = JSON.parse(localStorage.getItem('myGarageDataV2')) || { carName: '', currentOdo: 0, nextOilOdo: 0, osagoDate: '', records: [] };
 
-    function saveData() {
-      localStorage.setItem('myGarageDataV2', JSON.stringify(data));
-      render();
-    }
-
+    function saveData() { localStorage.setItem('myGarageDataV2', JSON.stringify(data)); render(); }
     function switchTab(tab, el) {
       currentTab = tab;
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -168,209 +158,110 @@
       document.getElementById('fuelFields').style.display = tab === 'fuel' ? 'block' : 'none';
       document.getElementById('serviceFields').style.display = tab === 'service' ? 'block' : 'none';
     }
-
-    function editCar() {
-      const name = prompt('Марка и модель авто (например, Kia Rio):', data.carName);
-      if (name !== null) { data.carName = name.trim(); saveData(); }
-    }
-
+    function editCar() { const n = prompt('Марка и модель авто:', data.carName); if (n !== null) { data.carName = n.trim(); saveData(); } }
     function editService() {
-      const cur = prompt('Текущий пробег авто (км):', data.currentOdo || '');
-      if (!cur) return;
-      const next = prompt('На каком пробеге следующая замена масла (км)?', Number(cur) + 8000);
-      data.currentOdo = Number(cur);
-      if (next) data.nextOilOdo = Number(next);
-      saveData();
+      const c = prompt('Текущий пробег авто (км):', data.currentOdo || ''); if (!c) return;
+      const n = prompt('Следующая замена масла (км):', Number(c) + 8000);
+      data.currentOdo = Number(c); if (n) data.nextOilOdo = Number(n); saveData();
     }
-
-    function editOsago() {
-      const dateStr = prompt('Дата окончания ОСАГО (ГГГГ-ММ-ДД, напр. 2027-05-20):', data.osagoDate);
-      if (dateStr) { data.osagoDate = dateStr; saveData(); }
-    }
-
+    function editOsago() { const d = prompt('Дата окончания ОСАГО (ГГГГ-ММ-ДД):', data.osagoDate); if (d) { data.osagoDate = d; saveData(); } }
     function addRecord() {
       const date = new Date().toLocaleDateString('ru-RU');
       if (currentTab === 'fuel') {
-        const liters = parseFloat(document.getElementById('litersInput').value) || 0;
-        const sum = parseFloat(document.getElementById('sumInput').value) || 0;
-        const odo = parseInt(document.getElementById('odoInput').value) || 0;
-        if (!sum && !liters) return alert('Укажите литры или сумму заправки');
-
-        if (odo > data.currentOdo) data.currentOdo = odo;
-        data.records.unshift({
-          id: Date.now(),
-          type: 'fuel',
-          title: liters ? `Заправка ${liters} л` : 'Заправка топливом',
-          liters: liters,
-          sum: sum,
-          odo: odo || data.currentOdo || 0,
-          date: date
-        });
-        document.getElementById('litersInput').value = '';
-        document.getElementById('sumInput').value = '';
-        document.getElementById('odoInput').value = '';
+        const l = parseFloat(document.getElementById('litersInput').value) || 0, s = parseFloat(document.getElementById('sumInput').value) || 0, o = parseInt(document.getElementById('odoInput').value) || 0;
+        if (!s && !l) return alert('Укажите литры или сумму');
+        if (o > data.currentOdo) data.currentOdo = o;
+        data.records.unshift({ id: Date.now(), type: 'fuel', title: l ? `Заправка ${l} л` : 'Заправка', liters: l, sum: s, odo: o || data.currentOdo || 0, date });
+        document.getElementById('litersInput').value = ''; document.getElementById('sumInput').value = ''; document.getElementById('odoInput').value = '';
       } else {
-        const title = document.getElementById('serviceTitle').value.trim();
-        const sum = parseFloat(document.getElementById('serviceSum').value) || 0;
-        const odo = parseInt(document.getElementById('serviceOdo').value) || 0;
-        if (!title || !sum) return alert('Введите название работ и сумму');
-
-        if (odo > data.currentOdo) data.currentOdo = odo;
-        data.records.unshift({
-          id: Date.now(),
-          type: 'service',
-          title: title,
-          sum: sum,
-          odo: odo || data.currentOdo || 0,
-          date: date
-        });
-        document.getElementById('serviceTitle').value = '';
-        document.getElementById('serviceSum').value = '';
-        document.getElementById('serviceOdo').value = '';
+        const t = document.getElementById('serviceTitle').value.trim(), s = parseFloat(document.getElementById('serviceSum').value) || 0, o = parseInt(document.getElementById('serviceOdo').value) || 0;
+        if (!t || !s) return alert('Введите название и сумму');
+        if (o > data.currentOdo) data.currentOdo = o;
+        data.records.unshift({ id: Date.now(), type: 'service', title: t, sum: s, odo: o || data.currentOdo || 0, date });
+        document.getElementById('serviceTitle').value = ''; document.getElementById('serviceSum').value = ''; document.getElementById('serviceOdo').value = '';
       }
       saveData();
     }
-
-    function deleteRecord(id) {
-      data.records = data.records.filter(r => r.id !== id);
-      saveData();
+    function deleteRecord(id) { data.records = data.records.filter(r => r.id !== id); saveData(); }
+    function wordsToNumbers(str) {
+      let s = str.toLowerCase().replace(/,/g, '.').replace(/полторы\s*(тысячи|тыщи|тыс)/g, '1500').replace(/полтора\s*(литра|рубля)/g, '1.5 $1');
+      const map = { 'один':1,'одна':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'шестьсот':600,'семьсот':700,'восемьсот':800,'девятьсот':900 };
+      let out = [], acc = 0, hasAcc = false;
+      for (let t of s.split(/\s+/)) {
+        let c = t.replace(/[^а-яa-z0-9.]/g, '');
+        if (/^(тысяч|тысячи|тысяча|тыщ|тыщи|тыс)$/.test(c)) { acc = (hasAcc ? acc : 1) * 1000; hasAcc = true; }
+        else if (map[c] !== undefined) { acc += map[c]; hasAcc = true; }
+        else if (/^\d+(\.\d+)?$/.test(c)) { if (hasAcc) { out.push(acc); acc = 0; } acc = parseFloat(c); hasAcc = true; }
+        else { if (hasAcc) { out.push(acc); acc = 0; hasAcc = false; } out.push(t); }
+      }
+      if (hasAcc) out.push(acc);
+      return out.join(' ');
     }
-
     async function startVoice() {
-      const btn = document.getElementById('voiceBtn');
-      const CapSpeech = window.Capacitor?.Plugins?.SpeechRecognition;
-
+      const btn = document.getElementById('voiceBtn'), CapSpeech = window.Capacitor?.Plugins?.SpeechRecognition;
       if (CapSpeech) {
         try {
           const perm = await CapSpeech.checkPermissions();
-          if (perm.speechRecognition !== 'granted') {
-            await CapSpeech.requestPermissions();
-          }
-          btn.classList.add('listening');
-          btn.innerHTML = '🎙️ Говорите...';
-          const res = await CapSpeech.start({
-            language: 'ru-RU',
-            maxResults: 1,
-            prompt: 'Напр: «40 литров 2400» или «Замена колодок 3500»',
-            partialResults: false,
-            popup: true
-          });
-          btn.classList.remove('listening');
-          btn.innerHTML = '🎙️ Сказать заправку или ремонт';
-          if (res && res.matches && res.matches.length > 0) {
-            parseVoiceCommand(res.matches[0].toLowerCase());
-          }
-        } catch (e) {
-          btn.classList.remove('listening');
-          btn.innerHTML = '🎙️ Сказать заправку или ремонт';
-        }
+          if (perm.speechRecognition !== 'granted') await CapSpeech.requestPermissions();
+          btn.classList.add('listening'); btn.innerHTML = '🎙️ Говорите...';
+          const res = await CapSpeech.start({ language: 'ru-RU', maxResults: 1, prompt: 'Напр: 40 литров 2400 или Замена масла 3500', partialResults: false, popup: true });
+          btn.classList.remove('listening'); btn.innerHTML = '🎙️ Сказать заправку или ремонт';
+          if (res?.matches?.length) parseVoiceCommand(res.matches[0]);
+        } catch (e) { btn.classList.remove('listening'); btn.innerHTML = '🎙️ Сказать заправку или ремонт'; }
         return;
       }
-
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return alert('Голосовой ввод не поддерживается');
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'ru-RU';
-      btn.classList.add('listening');
-      recognition.onresult = (e) => parseVoiceCommand(e.results[0][0].transcript.toLowerCase());
-      recognition.onend = () => { btn.classList.remove('listening'); };
-      recognition.start();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Голос не поддерживается');
+      const r = new SR(); r.lang = 'ru-RU'; btn.classList.add('listening');
+      r.onresult = (e) => parseVoiceCommand(e.results[0][0].transcript);
+      r.onend = () => btn.classList.remove('listening'); r.start();
     }
-
-    function parseVoiceCommand(text) {
-      const nums = text.match(/\d+([.,]\d+)?/g);
-      const numbers = nums ? nums.map(n => parseFloat(n.replace(',', '.'))) : [];
-      const isFuelWord = /(литр|бензин|заправ|дизел|соляр|аи|92|95|98|100|газ)/i.test(text);
-      const cleanWords = text.replace(/\d+([.,]\d+)?/g, '').replace(/(рублей|рубля|руб|на|за|по)/gi, '').trim();
-
-      if (currentTab === 'service' || (!isFuelWord && cleanWords.length > 3)) {
+    function parseVoiceCommand(rawText) {
+      let el = document.getElementById('voiceDebug');
+      if (!el) { el = document.createElement('div'); el.id = 'voiceDebug'; el.style.cssText = 'text-align:center;font-size:12px;color:#56c2e8;margin:-10px 0 12px;'; document.getElementById('voiceBtn').after(el); }
+      el.textContent = 'Услышал: «' + rawText + '»';
+      const text = wordsToNumbers(rawText), noGrade = text.replace(/(аи[-\s]*)?(92|95|98|100)(-?й|-?го|-?м)?/gi, ' ');
+      const isFuel = /(литр|л\b|бензин|заправ|дизел|соляр|газ|аи)/i.test(text);
+      const isServ = /(ремонт|замен|мойк|шиномонтаж|колодк|масл|фильтр|свеч|диагност|развал|страхов|осаго|шины|колес)/i.test(text);
+      if ((currentTab === 'service' && !isFuel) || (isServ && !isFuel)) {
         switchTab('service', document.getElementById('tabService'));
-        const titleCapitalized = cleanWords ? cleanWords.charAt(0).toUpperCase() + cleanWords.slice(1) : 'Ремонт / ТО';
-        document.getElementById('serviceTitle').value = titleCapitalized;
-        if (numbers.length > 0) document.getElementById('serviceSum').value = Math.max(...numbers);
+        const nums = text.match(/\d+(\.\d+)?/g), sumVal = nums ? Math.max(...nums.map(Number)) : '';
+        let title = rawText.replace(/\d+([.,]\d+)?/g, '').replace(/(рублей|рубля|рубль|руб|тысяч|тысячи|тысяча|тыщ|тыщи|тыс|за|на|по)\b/gi, '').replace(/\s+/g, ' ').trim();
+        document.getElementById('serviceTitle').value = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Ремонт / ТО';
+        if (sumVal) document.getElementById('serviceSum').value = sumVal;
         return;
       }
-
       switchTab('fuel', document.getElementById('tabFuel'));
-      if (numbers.length >= 2) {
-        document.getElementById('litersInput').value = Math.min(numbers[0], numbers[1]);
-        document.getElementById('sumInput').value = Math.max(numbers[0], numbers[1]);
-      } else if (numbers.length === 1) {
-        if (/литр/i.test(text)) {
-          document.getElementById('litersInput').value = numbers[0];
-        } else {
-          document.getElementById('sumInput').value = numbers[0];
-        }
-      }
+      document.getElementById('litersInput').value = ''; document.getElementById('sumInput').value = '';
+      let l = null, s = null;
+      const lm = noGrade.match(/(\d+(?:\.\d+)?)\s*(?:литр[а-я]*|л\b)/i); if (lm) l = parseFloat(lm[1]);
+      const sm = noGrade.match(/(\d+(?:\.\d+)?)\s*(?:рубл[а-я]*|руб\b|р\b)/i) || noGrade.match(/(?:на|за|сумма)\s*(\d+(?:\.\d+)?)/i); if (sm) s = parseFloat(sm[1]);
+      const all = (noGrade.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      if (l === null && s === null) { if (all.length >= 2) { l = Math.min(all[0], all[1]); s = Math.max(all[0], all[1]); } else if (all.length === 1) { if (all[0] <= 120) l = all[0]; else s = all[0]; } }
+      else if (l !== null && s === null && all.length >= 2) { const o = all.find(n => n !== l); if (o) s = o; }
+      else if (s !== null && l === null && all.length >= 2) { const o = all.find(n => n !== s); if (o && o <= 150) l = o; }
+      if (l !== null) document.getElementById('litersInput').value = l;
+      if (s !== null) document.getElementById('sumInput').value = s;
     }
-
     function render() {
       document.getElementById('carNameBadge').textContent = (data.carName || 'Указать авто') + ' ✎';
-
-      const oilLeftEl = document.getElementById('oilLeft');
-      const oilStatusEl = document.getElementById('oilStatus');
-      if (data.nextOilOdo > 0) {
-        const oilDiff = data.nextOilOdo - data.currentOdo;
-        oilLeftEl.textContent = oilDiff + ' км';
-        if (oilDiff <= 1000) {
-          oilStatusEl.textContent = 'Пора менять масло!';
-          oilStatusEl.className = 'card-sub warn';
-        } else {
-          oilStatusEl.textContent = `Пробег: ${data.currentOdo} км`;
-          oilStatusEl.className = 'card-sub ok';
-        }
-      } else {
-        oilLeftEl.textContent = '— км';
-        oilStatusEl.textContent = 'Нажми, чтобы задать';
-        oilStatusEl.className = 'card-sub ok';
-      }
-
-      const osagoLeftEl = document.getElementById('osagoLeft');
-      const osagoStatusEl = document.getElementById('osagoStatus');
-      if (data.osagoDate) {
-        const diffDays = Math.ceil((new Date(data.osagoDate) - new Date()) / (1000 * 60 * 60 * 24));
-        osagoLeftEl.textContent = diffDays + ' дн.';
-        if (diffDays <= 14) {
-          osagoStatusEl.textContent = 'Скоро истекает!';
-          osagoStatusEl.className = 'card-sub warn';
-        } else {
-          osagoStatusEl.textContent = 'До ' + data.osagoDate;
-          osagoStatusEl.className = 'card-sub ok';
-        }
-      }
-
-      const list = document.getElementById('historyList');
-      list.innerHTML = '';
-      let total = 0;
-
+      const ol = document.getElementById('oilLeft'), os = document.getElementById('oilStatus');
+      if (data.nextOilOdo > 0) { const d = data.nextOilOdo - data.currentOdo; ol.textContent = d + ' км'; os.textContent = d <= 1000 ? 'Пора менять масло!' : `Пробег: ${data.currentOdo} км`; os.className = d <= 1000 ? 'card-sub warn' : 'card-sub ok'; }
+      else { ol.textContent = '— км'; os.textContent = 'Нажми, чтобы задать'; os.className = 'card-sub ok'; }
+      const osl = document.getElementById('osagoLeft'), oss = document.getElementById('osagoStatus');
+      if (data.osagoDate) { const d = Math.ceil((new Date(data.osagoDate) - new Date()) / 86400000); osl.textContent = d + ' дн.'; oss.textContent = d <= 14 ? 'Скоро истекает!' : 'До ' + data.osagoDate; oss.className = d <= 14 ? 'card-sub warn' : 'card-sub ok'; }
+      const list = document.getElementById('historyList'); list.innerHTML = ''; let total = 0;
       data.records.forEach(item => {
         total += item.sum;
-        const odoText = item.odo > 0 ? ` • ${item.odo} км` : '';
-        const div = document.createElement('div');
-        div.className = 'history-item';
-        div.innerHTML = `<div class="item-left"><h4>${item.type === 'fuel' ? '⛽' : '🔧'} ${item.title}</h4><span>${item.date}${odoText}</span></div><div class="item-right"><div class="item-sum">${item.sum.toLocaleString('ru-RU')} ₽</div><button class="del-btn" onclick="deleteRecord(${item.id})">Удалить</button></div>`;
+        const div = document.createElement('div'); div.className = 'history-item';
+        div.innerHTML = `<div class="item-left"><h4>${item.type === 'fuel' ? '⛽' : '🔧'} ${item.title}</h4><span>${item.date}${item.odo > 0 ? ' • ' + item.odo + ' км' : ''}</span></div><div class="item-right"><div class="item-sum">${item.sum.toLocaleString('ru-RU')} ₽</div><button class="del-btn" onclick="deleteRecord(${item.id})">Удалить</button></div>`;
         list.appendChild(div);
       });
-
       document.getElementById('totalSpent').textContent = `Всего: ${total.toLocaleString('ru-RU')} ₽`;
-
-      // Расчёт расхода л/100км по заправкам с пробегом
-      const fuelWithOdo = data.records.filter(r => r.type === 'fuel' && r.odo > 0 && r.liters > 0);
-      const avgEl = document.getElementById('avgConsumption');
-      if (fuelWithOdo.length >= 2) {
-        const maxOdo = Math.max(...fuelWithOdo.map(r => r.odo));
-        const minOdo = Math.min(...fuelWithOdo.map(r => r.odo));
-        const dist = maxOdo - minOdo;
-        if (dist > 0) {
-          const litersSum = fuelWithOdo.slice(0, -1).reduce((acc, r) => acc + r.liters, 0);
-          const avg = ((litersSum / dist) * 100).toFixed(1);
-          avgEl.textContent = `Расход: ${avg} л/100км`;
-        }
-      } else {
-        avgEl.textContent = 'Расход: — л/100км';
-      }
+      const f = data.records.filter(r => r.type === 'fuel' && r.odo > 0 && r.liters > 0), avg = document.getElementById('avgConsumption');
+      if (f.length >= 2) { const dist = Math.max(...f.map(r => r.odo)) - Math.min(...f.map(r => r.odo)); if (dist > 0) avg.textContent = `Расход: ${((f.slice(0, -1).reduce((a, r) => a + r.liters, 0) / dist) * 100).toFixed(1)} л/100км`; }
+      else avg.textContent = 'Расход: — л/100км';
     }
-
     render();
   </script>
 </body>
