@@ -30,9 +30,10 @@ jobs:
           cp index.html bg.png www/
           cp icon.png assets/icon.png
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets @capacitor-community/speech-recognition@6
           npx cap init "Мой Гараж" "com.mygarage.app" --web-dir=www
           npx cap add android
+          npx cap sync android
           npx capacitor-assets generate --android --iconBackgroundColor '#111e2e'
 
       - name: Add Microphone Permission to AndroidManifest
